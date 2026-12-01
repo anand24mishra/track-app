@@ -3,7 +3,7 @@
 //
 //   node server.js        (fresh, in the mock repo, no SM_CALM)
 //   node scripts/pr412/run.mjs [path to mock repo]
-import { copyFileSync, mkdirSync, readFileSync, writeFileSync, rmSync, mkdtempSync } from 'node:fs';
+import { copyFileSync, mkdirSync, readFileSync, writeFileSync, mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -106,5 +106,4 @@ for (const [m, l] of Object.entries(groups)) {
 say(`months whose float sum is not exactly the integer sum: ${drift} of ${Object.keys(groups).length}`);
 say(`PR formatAmount(123456789) = ₹${(123456789 / 100).toLocaleString('en-US', { minimumFractionDigits: 2 })}   en-IN grouping = ₹${(123456789 / 100).toLocaleString('en-IN', { minimumFractionDigits: 2 })}`);
 say(`header label for "2026-03" in ${process.env.TZ || 'the local zone'}: ${new Date('2026-03').toLocaleString('en-IN', { month: 'long', year: 'numeric' })}; in America/New_York: ${new Date('2026-03').toLocaleString('en-IN', { month: 'long', year: 'numeric', timeZone: 'America/New_York' })}`);
-rmSync(work, { recursive: true, force: true });
 process.exit(0);
