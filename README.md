@@ -1,23 +1,25 @@
 # Track
 
-My Track screen for the Simplify Money React Native intern assignment. It reads
-[track-api-mock](https://github.com/simplify-money/track-api-mock) and shows
-every transaction month by month, with search, a detail screen and an offline
-copy.
+This is my take on the Track screen for the Simplify Money React Native intern
+assignment. It reads
+[track-api-mock](https://github.com/simplify-money/track-api-mock), shows every
+transaction month by month with what was spent and earned, lets you search by
+merchant and open any row, and keeps working with no network.
 
 ## 1. Run it
 
 You need Node 22.18 or newer and an Android emulator or phone.
 
-**With the APK (the under five minute way).** APK: [ANAND: build link]
+**Fastest, with the APK** (the link is in my submission email):
 
 ```bash
 git clone https://github.com/simplify-money/track-api-mock
-cd track-api-mock && node server.js      # leave it running, failures on
-adb install -r track.apk                 # or open the APK on the phone
+cd track-api-mock && node server.js      # leave it running, failures stay on
+adb install -r track.apk                 # or just open the APK on the phone
 ```
 
-**From source, one command.** Needs the Android SDK and JDK 17 (`JAVA_HOME`).
+**From source, one command.** You also need the Android SDK and JDK 17
+(`JAVA_HOME`).
 
 ```bash
 npm install
@@ -25,216 +27,218 @@ npm run up                           # emulator
 HOST=192.168.1.20 npm run up         # phone on the same Wi-Fi, use your LAN IP
 ```
 
-`npm run up` clones the mock repo next to this one if it is missing, starts the
-server, builds the app and opens it. It is slow the first time: on my 8 GB Mac
-the debug build alone took 8 min 37 s and `npm run apk` took 7 min 48 s, so use
-the APK if you want to be quick.
+It clones the mock repo next to this one if needed, starts the server, builds the
+app and opens it. The first native build is slow. On my 8 GB Mac the debug build
+alone took 8 min 37 s, so use the APK if you are in a hurry.
 
-`npm run apk` builds a standalone APK into `dist/track.apk`.
-
-Tests: `npm test`. Totals against the checkpoint, with the server running:
-`npm run check:totals`.
+`npm run apk` makes a standalone APK in `dist/track.apk`. `npm test` runs the
+tests. `npm run check:totals` compares a full sync with the checkpoint while the
+server is running.
 
 ## 2. Server address
 
-- Android emulator: `http://10.0.2.2:4010`. This is the default, nothing to do.
-- Real phone: tap **Server** at the top right, enter `http://<LAN IP>:4010`
+- Emulator: `http://10.0.2.2:4010`. It is the default, so there is nothing to do.
+- Real phone: tap **Server** at the top right, type `http://<LAN IP>:4010`
   (`ipconfig getifaddr en0` on a Mac), tap **Save and sync**.
-- The address is saved on the phone in the app's SQLite database, so it
-  survives restarts. Clearing app storage forgets it.
-- Building from source, `EXPO_PUBLIC_API_BASE` changes the default
-  (`npm run up` sets it from `HOST`).
+- The address is saved in the app's database on the phone. Clearing app storage
+  forgets it.
+- When building from source, `EXPO_PUBLIC_API_BASE` changes the default.
+  `npm run up` sets it from `HOST`.
 
-**Different data.** Start the same server with your folder:
+To try your own data:
 
 ```bash
 FIXTURES=/path/to/data node server.js
-FIXTURES=/path/to/data npm run check:totals     # compares with that folder's checkpoint.json
+FIXTURES=/path/to/data npm run check:totals     # uses that folder's checkpoint.json
 ```
 
-The app has no ids, merchants, months or totals from the shipped files in it. It
-is also checked on a second dataset made by `scripts/make-alt-fixtures.mjs`.
+Nothing in the app knows the shipped ids, merchants, months or totals.
+`scripts/make-alt-fixtures.mjs` builds a second dataset with different values and
+its own checkpoint, and the app was checked against that too.
 
-## 3. Expo, and why
+## 3. Why Expo
 
-Expo (SDK 58) with a generated native project, built locally. SQLite, routing
-and network state come ready, and Gradle still gives a normal APK without an
-account. Bare React Native meant more native setup for nothing this screen
-needs. [ANAND: confirm, in your own words]
+I went with Expo (SDK 58) and a generated native project that builds on my
+machine. This screen needs a database, navigation and network state, and Expo has
+all three ready. Gradle still gives a normal APK and no account is needed. Bare
+React Native would have meant more native setup without giving this app anything
+extra.
 
 ## 4. How it fits together
 
 ```
 mock API
-  -> src/sync/api.ts      timeout, retry, Retry-After
-  -> src/sync/engine.ts   full sync, resume, changes, 410, one run at a time
+  -> src/sync/api.ts      timeouts, retries, Retry-After
+  -> src/sync/engine.ts   full sync, resume, changes, expired token, one run at a time
   -> src/sync/store.ts    SQLite: raw records by (generation, id), tombstones
-  -> src/domain/          normalise, money, IST months, transfers, totals, search
-  -> src/state/           when to sync, what the screens get
-  -> src/app/, src/ui/    list, detail, server screen
+  -> src/domain/          reading both shapes, money, IST months, transfers, search
+  -> src/state/           when to sync and what the screens get
+  -> src/app/, src/ui/    list, detail and server screens
 ```
 
-`domain`, `sync` and `state` do not import React. The tests run the same code and
-the same SQL as the phone, with `node:sqlite` in place of `expo-sqlite`.
+`domain`, `sync` and `state` have no React in them, so the tests run the same
+code and the same SQL as the phone (`node:sqlite` stands in for `expo-sqlite`).
 
 ## 5. Decision log
 
-1. **Expo, not bare.** Reason above. Rejected Expo Go as delivery because the
-   assignment asks for an Android build. Sure.
-2. **SQLite holding the raw records.** Rejected AsyncStorage, which cannot save a
-   page and its cursor in one transaction. Rejected parsed columns, because a
-   field I read wrongly would be baked into storage. Cost: every read parses
-   every row. Fairly sure.
-3. **Read fields, not ids, to handle the two shapes.** A numeric id looks like
-   it means the older shape, but 3 numeric ids come back from the change feed in
-   the newer one. Rejected choosing a parser by id format. Sure.
-4. **Merge by id.** 47 of 47 following pages start with the previous page's last
-   row. Rejected dropping the first row by position, which breaks if the quirk
-   changes. Sure.
-5. **Newest `updated_at` wins and deletions stay as tombstones.** The feed has a
-   replay and a stale version. Without the guard 12 of 13 months matched, with it
-   13 of 13. A row with no `updated_at` counts as oldest, which is my
-   assumption. Fairly sure.
-6. **A re-download is built beside the visible data** and swapped in one commit,
-   and each page commits with its cursor. Rejected clearing the table first.
-   Only the very first download shows partial rows, labelled incomplete. Sure.
-7. **15 second timeout, 5 attempts, Retry-After obeyed.** I rejected a timeout
-   under the 4.2 s slow page: it throws away answers that were about to arrive,
-   and on a slow phone network nothing might finish. Cost: a dead connection can
-   take 15 s to notice. Medium. [ANAND: agree?]
-8. **IST months by fixed offset**, no Intl and no device timezone. 42 rows change
-   month between UTC and IST, and UTC months matched 0 of 14. Tests run in a New
-   York timezone. Sure.
-9. **Own transfers from bank fields only** (`counterparty.type OWN_ACCOUNT`, or
-   `linked_account` that is my account). Rejected category and merchant text: 44
-   `TRANSFERS_OUT` rows are payments to another person. If a bank sends neither
-   field, the transfer gets counted. Medium.
-10. **Totals come from rows, not `/v1/summary/months`.** The summary is
-    reproduced exactly (14 of 14 months) by UTC months with transfers and pending
-    counted and no changes applied, so it disagrees with the checkpoint. Sure.
-
-[ANAND: replace or add the entry where you changed your mind]
+1. **Expo over bare.** Reason above. Expo Go was out because the assignment wants
+   an Android build. Sure.
+2. **SQLite, storing records exactly as received.** AsyncStorage cannot save a
+   page and its cursor together, so a kill could leave them out of step. Parsed
+   columns would bake in any field read wrongly. The cost is that every refresh
+   parses every row. Fairly sure.
+3. **Read whichever field exists, never guess from the id.** Numeric ids look
+   like the older shape, but 3 of them come back from the change feed in the newer
+   one. Sure.
+4. **Merge by id.** Pages overlap: 47 of 47 following pages start with the row
+   the last one ended on. Dropping the first row by position would break the day
+   that changes. Sure.
+5. **Newest `updated_at` wins, deletes are kept as tombstones.** The feed has a
+   replayed change and a stale one. Without this check 12 of 13 months matched the
+   checkpoint, with it all 13. A row with no `updated_at` is assumed to be the
+   oldest. Fairly sure.
+6. **A re-download is built beside what you are looking at**, then swapped in one
+   step. Clearing first would leave an empty screen if it failed halfway. Only the
+   very first download shows partial data, and it says so. Sure.
+7. **15 second timeout, 5 tries, Retry-After obeyed.** The plan began with a
+   timeout well under the 4.2 s slow page. That was dropped: it throws away an
+   answer that is about to arrive, and on a slow phone network nothing might ever
+   finish. The cost is that a dead connection can take 15 s to notice. Medium.
+8. **India time by a fixed offset.** The phone's timezone is never read. 42 rows
+   fall in a different month in UTC, and UTC months matched 0 of 14. Tests run in
+   a New York timezone to catch any leak. Sure.
+9. **Own transfers come only from the bank's fields** (`counterparty.type
+   OWN_ACCOUNT`, or a `linked_account` that belongs to the user). Category and
+   merchant text would be wrong: 44 `TRANSFERS_OUT` rows are money sent to
+   another person. If a bank sends neither field, that transfer gets counted.
+   Medium.
+10. **Totals come from the rows, not `/v1/summary/months`.** The summary can be
+    reproduced exactly (14 of 14 months) by using UTC months, counting transfers
+    and pending rows and ignoring changes. So it does not agree with the
+    checkpoint. Sure.
 
 ## 6. What the data made me decide
 
-Counts come from `node scripts/profile.mjs` on the shipped data.
+Counts are from `node scripts/profile.mjs` on the shipped data.
 
-| Seen | Chosen | With more time |
+| What was there | What the app does | With more time |
 |---|---|---|
-| 2394 rows in one shape, 2281 in another | One internal model | Report unknown fields |
-| Pages overlap, 47 of 47 | Merge by id | |
-| 2 groups identical except id | Keep both | Ask if the bank duplicates |
-| 68 rows share a timestamp | Order by time then id | |
-| 42 rows differ in month between UTC and IST | IST | |
-| 25 own-transfer pairs including card bills, none one-sided | Not spending or income | Flag a lone side |
+| Two record shapes, 2394 and 2281 rows | Turns both into one model | Report unknown fields |
+| Overlapping pages, 47 of 47 | Merges by id | |
+| 2 groups of rows identical apart from id | Keeps both | Ask if the bank duplicates |
+| 68 rows sharing a timestamp | Orders by time, then id | |
+| 42 rows in a different month in UTC and IST | Uses IST | |
+| 25 own-transfer pairs, card bills included, none one-sided | Neither spending nor income | Flag a lone side |
 | 44 transfers to a person | Spending | Let the user mark their own |
-| 25 pending rows, none left after changes | Shown, summed separately, not counted. The checkpoint cannot confirm this: both ways matched 13 of 13 | Ask |
-| 19 refunds | Income. Netting them matched 4 of 13 | Show separately |
-| 15 USD rows, all with `fx.inr_minor` | Total in rupees with it, show both. If missing, show USD and do not count | |
-| 50 changes for 48 ids, 7 deletes, 18 new, 1 replay, 1 stale | `updated_at` guard, tombstones | |
-| 3 late rows dated 30 Aug to 1 Sep | Past months are recomputed | Tell the user a month changed |
-| 3 rows without a category | "Not categorised" | |
-| Emoji, Devanagari, mixed case, `SWIGGY*BANGALORE` | Search folds case, symbols, emoji and Latin accents, keeps Indian vowel marks | Match Latin typing to Devanagari |
-| A 164 character merchant with long numbers | One line in the list, full in detail | Mask long numbers |
-| Amounts from 0.50 to 12,34,567.89 | Integer paise, own Indian grouping | |
-| Only POSTED and PENDING | Any other status is shown, not counted | |
-| `sync_token` is a row count underneath | Treated as opaque. Launch and manual refresh also look for unknown ids on the newest page | A dataset version from the server |
+| 25 pending rows, none left after changes | Shows them with a separate total, does not count them. The checkpoint cannot settle this, both ways matched 13 of 13 | Ask |
+| 19 refunds | Income. Netting them matched only 4 of 13 months | Show them separately |
+| 15 USD rows, all with `fx.inr_minor` | Totals in rupees, shows both. Without that value, shows USD and leaves it out | |
+| 50 changes for 48 ids: 7 deletes, 18 new, 1 replay, 1 stale | `updated_at` check and tombstones | |
+| 3 late rows dated 30 Aug to 1 Sep | Recalculates past months | Tell the user a month changed |
+| 3 rows with no category | "Not categorised" | |
+| Emoji, Hindi, mixed case, `SWIGGY*BANGALORE` | Search ignores case, symbols, emoji and Latin accents, keeps Hindi vowel marks | Find Hindi names from English typing |
+| A 164 character merchant full of numbers | One line in the list, all of it in detail | Mask long numbers |
+| Amounts from 0.50 to 12,34,567.89 | Whole paise only, Indian grouping written by hand | |
+| Only POSTED and PENDING so far | Any other status is shown but not counted | |
+| A sync token that is really a row count | Never reads it. On open and pull to refresh, also looks for unknown rows on the newest page | Ask for a data version |
 
 ## 7. Review of PR #412
 
-Request changes. In order of importance, line numbers from `review/`. The
-unmodified hook was run against the mock server with `scripts/pr412/run.mjs`.
+I would request changes. Most important first, line numbers are for `review/`.
+The hook was run unchanged against the mock server using
+`scripts/pr412/run.mjs`.
 
 1. **BLOCK.** `useTransactions.ts:57`. Older rows have no `occurred_at`, so
-   `.slice` throws at row 2395 and the screen goes down while rendering.
-2. **BLOCK.** `useTransactions.ts:30-33`. No `res.ok` check. A 429 or 500 body
-   becomes data, `transactions` turns `undefined` and `groupByMonth` throws.
+   `.slice` throws at row 2395 and the screen crashes while drawing.
+2. **BLOCK.** `useTransactions.ts:30-33`. No `res.ok` check. A 429 or 500 body is
+   treated as data, `transactions` becomes `undefined` and `groupByMonth` throws.
 3. **BLOCK.** `useTransactions.ts:34-36`, `TrackScreen.tsx:31`. One failed page
-   wiped 250 rows to 0, and the error never clears.
-4. **BLOCK.** `useTransactions.ts:63-66`. Totals cover only loaded rows, count own
-   transfers and pending, add USD cents as rupees, use floats and show no income.
-   October read 20,114.55 against 1,09,784.98.
-5. **BLOCK.** `useTransactions.ts:32`. The re-sent boundary row is appended: 4
-   duplicate ids after five pages.
-6. **BLOCK.** `useTransactions.ts:57`, `TrackScreen.tsx:40`. UTC months, and
-   `new Date('2026-03')` shows February on a phone set to New York.
-7. **BLOCK.** `useTransactions.ts:26-49`. Overlapping loads: the same URL was
-   requested twice, and a slow `loadMore` overwrote a newer refresh.
+   took the list from 250 rows to 0, and the error never clears.
+4. **BLOCK.** `useTransactions.ts:63-66`. Totals only cover loaded rows, count own
+   transfers and pending, add USD cents as rupees, use floats and leave out
+   income. October showed 20,114.55 instead of 1,09,784.98.
+5. **BLOCK.** `useTransactions.ts:32`. The repeated boundary row is appended, so
+   there were 4 duplicate ids after five pages.
+6. **BLOCK.** `useTransactions.ts:57`, `TrackScreen.tsx:40`. Months are UTC, and
+   `new Date('2026-03')` reads as February on a phone set to New York.
+7. **BLOCK.** `useTransactions.ts:26-49`. Loads overlap: the same URL was asked
+   for twice, and a slow `loadMore` overwrote a newer refresh.
 8. **LET THROUGH**, with a follow-up before release. No change feed and nothing
-   offline, so updates and deletes never arrive.
+   saved, so updates and deletes never arrive.
 9. **BLOCK.** `useTransactions.ts:6`. `10.0.2.2` over plain HTTP only works on an
    emulator.
 10. **LET THROUGH.** `TrackScreen.tsx:24-36`. Index keys and regrouping on every
     render.
 
-For the first approver: none of this shows in a diff plus one look at the first
-screen. It shows with failures on, after scrolling into older rows, and by
-comparing a month with the checkpoint. There are also no tests.
-[ANAND: confirm each block or let through call]
+To the first reviewer: none of this shows from reading the diff and opening the
+first screen. It shows with failures on, after scrolling into older months, and
+when a month is compared with the checkpoint. There are also no tests.
 
-**My app against the same list:**
+**Does my app have the same problems?**
 
 | # | Here | Test |
 |---|---|---|
-| 1 | Both shapes normalised | `domain.test.ts` "same transaction from either" |
-| 2 | Status and body checked, retried | `sync.test.ts` "never stores an error body" |
-| 3 | Rows stay, banner explains | `sync.test.ts` "keeps every row and the old token" |
-| 4 | Integer paise over full history | `domain.test.ts` money and totals, `check:totals` |
+| 1 | Both shapes read | `domain.test.ts` "same transaction from either" |
+| 2 | Status and body checked, then retried | `sync.test.ts` "never stores an error body" |
+| 3 | Rows stay, a banner explains | `sync.test.ts` "keeps every row and the old token" |
+| 4 | Whole paise over the full history | `domain.test.ts` money and totals, `check:totals` |
 | 5 | Merged by id | `sync.test.ts` "stores each row once" |
-| 6 | IST | `domain.test.ts` "changes month at midnight in India" |
-| 7 | One run at a time | `sync.test.ts` "racing syncs" |
-| 8 | Changes applied, saved on phone | `sync.test.ts` "the latest truth wins" |
-| 9 | Address editable. **Still plain HTTP**, because the mock has no TLS | `app.test.ts` "server address" |
+| 6 | India time | `domain.test.ts` "changes month at midnight in India" |
+| 7 | One sync at a time | `sync.test.ts` "racing syncs" |
+| 8 | Changes applied and saved on the phone | `sync.test.ts` "the latest truth wins" |
+| 9 | Address can be edited. **Still plain HTTP**, because the mock has no TLS | `app.test.ts` "server address" |
 | 10 | Keys are ids and months | `domain.test.ts` "unique keys" |
 
 ## 8. Stretch: sync that holds up
 
-- Killed mid-download: every page commits with the cursor after it, so a restart
-  continues from the stored rows.
-- Expired token (410) or rejected cursor: downloads again beside the visible data.
-- Two syncs: a second request joins the first. A change of server cancels it.
-  Every write checks it belongs to the newest run.
-- Server down or offline: rows stay, the banner says why and when it last synced.
-- Retries on launch, return to the app, network return, pull, and every 60 s
-  while open. There is no sync while the app is closed.
+- **Killed mid-download:** each page is saved together with its cursor, so it
+  carries on from where the stored rows end.
+- **Expired token or rejected cursor:** downloads again while the old data stays
+  on screen.
+- **Two syncs at once:** the second joins the first. Changing the server cancels
+  the old one, and only the newest run can write.
+- **Server down or offline:** rows stay, with the reason and the last sync time.
+- It syncs on open, on return to the app, when the network comes back, on pull,
+  and every 60 s while open. It does not sync while the app is closed.
 
-Evidence: the tests in `sync.test.ts` and `server.test.ts` (which kills the real
-mock server mid-download), and scripts `05`, `07` and `08` in `scripts/adb/`.
-
-**On the emulator** (Pixel 8 profile, Android 15, release APK, failures on),
-final run of every scenario:
+Results on an emulator (Pixel 8 profile, Android 15, release APK, failures on),
+final run of each script in `scripts/adb/`:
 
 | Scenario | Result |
 |---|---|
-| 01 empty cache, full download | 4686 rows, each id once, header equals checkpoint |
-| 02 scroll everything | 13 headers equal the checkpoint; 2 of 1739 frames janky (the older "legacy" count says 40.83%) |
+| 01 empty cache, full download | 4686 rows, each id once, header matches checkpoint |
+| 02 scroll everything | all 13 headers match; 2 of 1739 frames janky (Android's older "legacy" count says 40.83%) |
 | 03 search with network off | pass |
 | 04 every field of a USD row and an own transfer | pass |
-| 05 server killed mid-download | killed at 1090 rows, resumed from the saved cursor, 4686 at the end |
-| 06 aeroplane mode, force stop, relaunch, reconnect | cached totals offline, synced again after |
-| 07 token expired by new data | old totals stayed during the re-download |
-| 08 pull and resume during a sync | one sync run |
-| 09 second dataset | 4694 rows, 14 months equal its checkpoint. The scroll step failed once on a busy machine (a fast injected swipe opened a row) and passed on rerun |
-| 10 server killed during a re-download | old data stayed, resumed |
+| 05 server killed mid-download | killed at 1090 rows, resumed from the saved cursor, ended at 4686 |
+| 06 aeroplane mode, force stop, reopen, reconnect | cached totals offline, synced again after |
+| 07 token expired by new data | old totals stayed during the new download |
+| 08 pull and resume during a sync | only one sync ran |
+| 09 second dataset | 4694 rows, 14 months match its checkpoint. Scrolling failed once on a busy machine (a fast scripted swipe opened a row) and passed on rerun |
+| 10 server killed during a re-download | old data stayed, then resumed |
 
 ## 9. AI disclosure
 
 I used Claude Code (Claude Opus 5.5 for planning and a first look at the data,
-Claude Sonnet 5.5 after that). It wrote close to all of this repository: the
-profiling script, the PR harness and review draft, the app, the tests, the build
-and device scripts and the draft of this README. It also ran them on an emulator.
-[ANAND: say exactly what you decided, read, changed and tested yourself]
+Claude Sonnet 5.5 for the rest). It wrote almost all of this repository: the
+profiling script, the PR review, the app, the tests, the build and device scripts
+and this README. It also ran the tests and the emulator scenarios.
 
-**One case where its output was wrong.** The list used FlashList's default of
-holding the scroll position when rows change:
+My part was the written brief it worked from (the rules, the order of work, the
+checks and the device scenarios to run), checking what was missing, and pushing
+the repository. I also ran the tests it had run, myself, and got the same
+results.
+
+**A case where its output was wrong.** The list kept FlashList's default, which
+holds your scroll position when rows change:
 
 ```tsx
 <FlashList data={items} stickyHeaderIndices={headers} />
 ```
 
-All unit tests passed. On the emulator, after the server's data was replaced, a
-new month (November) had been inserted above the screen. The list still started
-at October, so the newest transactions were invisible. Final version:
+Every unit test passed. On the emulator, after the server's data changed, a new
+November month was added above the screen while the list still started at
+October. The newest transactions were invisible. The fixed version:
 
 ```tsx
 const [atTop, setAtTop] = useState(true);
@@ -244,54 +248,52 @@ const [atTop, setAtTop] = useState(true);
 />
 ```
 
-The difference: scrolled down, a sync still does not move you; at the top, new
-rows appear. The device script for the expired token caught it and passes now.
-[ANAND: if you have a case where your own version beat the AI's, put it here]
+Now, if you have scrolled down, a sync does not move you, and if you are at the
+top, new rows appear. The expired-token device script caught it. Both versions
+came from the AI.
 
 ## 10. Unfinished
 
-- `npm run up` was checked only as far as a successful build. The emulator shut
-  down on this machine before it could install, on both tries. The device tests
-  used the release APK. [ANAND: run it once and delete this line if it works]
-- Tested on one emulator (Pixel 8 profile, Android 15, arm64). Not on a real
-  phone yet, and not on iOS. [ANAND: update after your phone run]
+- Tested on one emulator only. Not yet on a real phone, and not on iOS.
+- `npm run up` was checked as far as a successful build. The emulator shut down
+  before the install on both tries. Device tests used the release APK.
 - Frame timings are from an emulator. FlashList was not compared with FlatList.
 - The mock sends no new changes after a full sync, so live updates and deletes
-  are covered by tests, not seen on the device.
-- If the server's data changed values while keeping the same ids and token, the
-  app would not notice.
-- Plain HTTP is allowed. A shipped build should require HTTPS.
+  are covered by tests but were not seen on a device.
+- If the server's data changed values but kept the same ids and token, the app
+  would not notice.
+- Plain HTTP is allowed. A real release should require HTTPS.
 - The APK is signed with the debug key.
-- Every refresh of the list re-reads and parses all rows.
-- No TalkBack pass. Rows and headers have spoken labels, checked only in the UI
-  dump.
-- Search does not match English typing to Devanagari names.
+- Every list refresh reads and parses all rows.
+- No TalkBack pass. Rows and headers have spoken labels, but they were only
+  checked in the screen dump.
+- Search does not match English typing to Hindi names.
 
 ## 11. Tests
 
 ```bash
-npm test                  # everything, includes the real mock server (about a minute)
+npm test                  # all of it, including the real mock server (about a minute)
 npm run test:fast         # without the real server
 npm run typecheck
 npm run check:mutations   # breaks the code 11 ways and expects a failure each time
 ```
 
-| File | Protects |
+| File | What it protects |
 |---|---|
 | `tests/domain.test.ts` | Both shapes, exact money, Indian grouping, IST months, transfers, totals, search |
-| `tests/sync.test.ts` | Duplicates, change order, deletes, resume, 410, racing syncs, retries |
+| `tests/sync.test.ts` | Duplicates, change order, deletes, resume, expired token, racing syncs, retries |
 | `tests/app.test.ts` | Row and status wording, detail fields, offline start, reconnect |
 | `tests/server.test.ts` | Real mock server killed mid-download, ends on the checkpoint |
 | `tests/routes.test.ts` | A real launch crash: screens in a folder the router ignored |
 
 `tests/server.test.ts` needs the mock repo. It looks in `../track-api-mock`, or
-set `MOCK_DIR`. It runs as part of `npm test` when the folder is there and shows
-as skipped when it is not. To run it alone and see its name:
+set `MOCK_DIR`. It runs in `npm test` when the folder is there and shows as
+skipped when it is not. To run only that one:
 
 ```bash
 git clone https://github.com/simplify-money/track-api-mock ../track-api-mock
 npx vitest run tests/server.test.ts --reporter=verbose
 ```
 
-Device scenarios, with an emulator running and the app installed:
-`scripts/adb/01-cold-launch.sh` to `09-other-dataset.sh`.
+Device scenarios, with an emulator running and the app installed, are
+`scripts/adb/01-cold-launch.sh` to `10-killed-redownload.sh`.
