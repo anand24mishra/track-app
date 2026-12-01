@@ -6,7 +6,15 @@
     "allowImportingTsExtensions": true,
     "erasableSyntaxOnly": true,
     "verbatimModuleSyntax": true,
-    "types": ["node"]
+    "types": [
+      "node"
+    ],
+    "jsx": "react-jsx"
   },
-  "include": ["src", "test", "scripts/**/*.ts"]
+  "include": [
+    "app",
+    "src",
+    "test",
+    "scripts/**/*.ts"
+  ]
 }

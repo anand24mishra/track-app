@@ -1,13 +1,14 @@
 {
   "expo": {
-    "name": "track",
+    "name": "Track",
     "slug": "track",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
     "ios": {
-      "supportsTablet": true
+      "supportsTablet": true,
+      "bundleIdentifier": "com.anandmishra.track"
     },
     "android": {
       "adaptiveIcon": {
@@ -16,16 +17,22 @@
         "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
       },
-      "predictiveBackGestureEnabled": false
-    },
-    "web": {
-      "favicon": "./assets/favicon.png"
+      "predictiveBackGestureEnabled": false,
+      "package": "com.anandmishra.track"
     },
     "plugins": [
       "expo-router",
       "expo-status-bar",
       "expo-sqlite",
-      "expo-build-properties"
-    ]
+      [
+        "expo-build-properties",
+        {
+          "android": {
+            "usesCleartextTraffic": true
+          }
+        }
+      ]
+    ],
+    "scheme": "track"
   }
 }
