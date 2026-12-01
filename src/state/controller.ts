@@ -87,7 +87,9 @@ export function createController(options: ControllerOptions) {
       syncedAt: snapshot.syncedAt,
       unreadable: snapshot.records.length - txns.length + engine.getState().dropped,
     });
-    log(`screen data: ${txns.length} rows, complete=${snapshot.complete}, read in ${Date.now() - started} ms`);
+    log(
+      `screen data: ${txns.length} rows, ${view.byId.size} distinct ids, complete=${snapshot.complete}, read in ${Date.now() - started} ms`,
+    );
   }
 
   /**
