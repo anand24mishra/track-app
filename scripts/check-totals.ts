@@ -15,7 +15,7 @@ import { emptyTotals, monthTotals } from '../src/domain/totals.ts';
 import type { Txn } from '../src/domain/types.ts';
 import { createEngine } from '../src/sync/engine.ts';
 import { loadSnapshot } from '../src/sync/store.ts';
-import { openNodeDb } from '../test/nodeDb.ts';
+import { openNodeDb } from '../tests/nodeDb.ts';
 
 const base = process.env.API_BASE ?? 'http://localhost:4010';
 const fixtures = process.env.FIXTURES ?? path.resolve(import.meta.dirname, '../../track-api-mock/fixtures');

@@ -1,4 +1,4 @@
-import { mkdtempSync, rmSync } from 'node:fs';
+import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
@@ -175,7 +175,6 @@ describe('interrupted downloads', () => {
     expect(server.requests[1]).toBe('/v1/transactions?limit=100&cursor=4');
     expect(await ids(second.db)).toEqual([...allIds(12), 't30'].sort());
     second.db.close();
-    rmSync(dir, { recursive: true });
   });
 
   it('commits a page and its cursor together or not at all', async () => {

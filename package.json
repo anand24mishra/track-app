@@ -31,7 +31,8 @@
     "check:totals": "node scripts/check-totals.ts",
     "profile": "node scripts/profile.mjs",
     "up": "scripts/up.sh",
-    "apk": "scripts/build-apk.sh"
+    "apk": "scripts/build-apk.sh",
+    "test:fast": "vitest run --exclude tests/server.test.ts"
   },
   "private": true,
   "overrides": {

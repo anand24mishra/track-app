@@ -13,7 +13,7 @@
   },
   "include": [
     "src",
-    "test",
+    "tests",
     "scripts/**/*.ts"
   ]
 }
