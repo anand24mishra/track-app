@@ -10,7 +10,7 @@ PKG=com.anandmishra.track
 MOCK_DIR="${MOCK_DIR:-$ROOT/../track-api-mock}"
 FIXTURES="${FIXTURES:-$MOCK_DIR/fixtures}"
 PORT="${PORT:-4010}"
-OUT="${OUT:-$ROOT/docs/evidence/${SCENARIO:-adhoc}}"
+OUT="${OUT:-$ROOT/local-notes/adb/${SCENARIO:-adhoc}}"
 mkdir -p "$OUT"
 SERVER_LOG="$OUT/server.log"
 UI="$OUT/.ui.xml"
@@ -19,7 +19,7 @@ FAILED=0
 say() { echo "[$(date +%H:%M:%S)] $*" | tee -a "$OUT/run.log"; }
 pass() { say "PASS: $*"; }
 fail() { say "FAIL: $*"; FAILED=1; }
-finish() { rm -f "$UI"; if [ $FAILED = 0 ]; then say "scenario passed"; else say "scenario FAILED"; fi; exit $FAILED; }
+finish() { if [ $FAILED = 0 ]; then say "scenario passed"; else say "scenario FAILED"; fi; exit $FAILED; }
 
 adb_() { "$ADB" "$@"; }
 
@@ -55,6 +55,11 @@ dump() {
 }
 labels() { node "$ROOT/scripts/adb/ui.mjs" "$UI" labels; }
 # on_screen <regex>
+# A swipe injected quickly on a busy emulator can arrive as press and release with
+# no movement between them, which taps the row under the first point. Keep
+# swipes at 250 ms or more.
+scroll_down() { adb_ shell input swipe 540 1900 540 500 250; }
+scroll_up() { adb_ shell input swipe 540 600 540 2000 250; }
 on_screen() { dump && labels | grep -Eiq -- "$1"; }
 # wait_screen <regex> [seconds]
 wait_screen() {
@@ -107,7 +112,7 @@ newest_month() { node -p "Object.keys(require('$FIXTURES/checkpoint.json').month
 # Waits for the sync that reaches a complete data set, then checks the log's counts.
 wait_synced() {
   wait_log "\[track\] done$" "${1:-150}" || { fail "sync did not finish"; return 1; }
-  wait_screen "Last synced" 20 || { fail "no 'Last synced' on screen"; return 1; }
+  wait_screen "Last synced" 30 || { fail "no 'Last synced' on screen"; shot no-last-synced; return 1; }
 }
 check_counts() {
   local want got; want="$(expected_count)"

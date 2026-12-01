@@ -3,7 +3,7 @@
 # Old rows must stay visible until the new download is complete. Run after 01.
 SCENARIO=${SCENARIO:-07-expired-token}
 source "$(dirname "$0")/lib.sh"
-ALT="$(mktemp -d)/alt"
+ALT="$OUT/fixtures-alt"
 [ -n "$(server_pid)" ] || server_start
 app_stop; logs_clear; app_start; wait_synced 180
 old="$(expected_header "$(newest_month)")"
@@ -21,5 +21,4 @@ check_counts
 expect "$(expected_header "$(newest_month)")" "new data's newest month matches its checkpoint"
 shot after-resync
 no_crash; save_log
-rm -rf "$(dirname "$ALT")"
 finish

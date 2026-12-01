@@ -4,7 +4,7 @@ SCENARIO=${SCENARIO:-03-search}
 source "$(dirname "$0")/lib.sh"
 trap 'airplane disable' EXIT
 [ -n "$(server_pid)" ] || server_start
-app_stop; app_start; wait_synced 180
+app_stop; logs_clear; app_start; wait_synced 180
 airplane enable
 app_stop; logs_clear; app_start
 expect "Offline" "offline indicator"
