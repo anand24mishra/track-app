@@ -32,7 +32,8 @@
     "profile": "node scripts/profile.mjs",
     "up": "scripts/up.sh",
     "apk": "scripts/build-apk.sh",
-    "test:fast": "vitest run --exclude tests/server.test.ts"
+    "test:fast": "vitest run --exclude tests/server.test.ts",
+    "check:mutations": "node scripts/mutation-check.mjs"
   },
   "private": true,
   "overrides": {
