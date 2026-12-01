@@ -1,9 +1,9 @@
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, ScrollView, Text, TextInput } from 'react-native';
-import { StatusBanner } from '../src/ui/StatusBanner.tsx';
-import { styles } from '../src/ui/theme.ts';
-import { useController, useTrack } from '../src/ui/TrackProvider.tsx';
+import { StatusBanner } from '../ui/StatusBanner.tsx';
+import { styles } from '../ui/theme.ts';
+import { useController, useTrack } from '../ui/TrackProvider.tsx';
 
 export default function Settings() {
   const view = useTrack();

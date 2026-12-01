@@ -3,16 +3,15 @@
   "compilerOptions": {
     "strict": true,
     "noEmit": true,
+    "jsx": "react-jsx",
     "allowImportingTsExtensions": true,
     "erasableSyntaxOnly": true,
     "verbatimModuleSyntax": true,
     "types": [
       "node"
-    ],
-    "jsx": "react-jsx"
+    ]
   },
   "include": [
-    "app",
     "src",
     "test",
     "scripts/**/*.ts"

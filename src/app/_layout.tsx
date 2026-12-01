@@ -1,7 +1,7 @@
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
-import { TrackProvider } from '../src/ui/TrackProvider.tsx';
+import { TrackProvider } from '../ui/TrackProvider.tsx';
 
 export default function Layout() {
   return (

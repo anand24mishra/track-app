@@ -4,12 +4,12 @@ import { Stack, useRouter } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, RefreshControl, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { buildList } from '../src/domain/sections.ts';
-import type { ListItem } from '../src/domain/sections.ts';
-import { MonthHeader, TxnRow } from '../src/ui/rows.tsx';
-import { StatusBanner } from '../src/ui/StatusBanner.tsx';
-import { colors, styles } from '../src/ui/theme.ts';
-import { useController, useTrack } from '../src/ui/TrackProvider.tsx';
+import { buildList } from '../domain/sections.ts';
+import type { ListItem } from '../domain/sections.ts';
+import { MonthHeader, TxnRow } from '../ui/rows.tsx';
+import { StatusBanner } from '../ui/StatusBanner.tsx';
+import { colors, styles } from '../ui/theme.ts';
+import { useController, useTrack } from '../ui/TrackProvider.tsx';
 
 const SEARCH_DELAY_MS = 200;
 

@@ -1,11 +1,11 @@
 import { useLocalSearchParams } from 'expo-router';
 import { ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { detailFields, rawFields, rowAmount, rowNote } from '../../src/domain/describe.ts';
-import type { Field } from '../../src/domain/describe.ts';
-import { StatusBanner } from '../../src/ui/StatusBanner.tsx';
-import { styles } from '../../src/ui/theme.ts';
-import { useTrack } from '../../src/ui/TrackProvider.tsx';
+import { detailFields, rawFields, rowAmount, rowNote } from '../../domain/describe.ts';
+import type { Field } from '../../domain/describe.ts';
+import { StatusBanner } from '../../ui/StatusBanner.tsx';
+import { styles } from '../../ui/theme.ts';
+import { useTrack } from '../../ui/TrackProvider.tsx';
 
 function Row({ label, value }: Field) {
   return (
