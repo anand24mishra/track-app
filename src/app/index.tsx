@@ -22,6 +22,7 @@ export default function Track() {
   const [text, setText] = useState('');
   const [query, setQuery] = useState('');
   const [refreshing, setRefreshing] = useState(false);
+  const [atTop, setAtTop] = useState(true);
 
   useEffect(() => {
     const timer = setTimeout(() => setQuery(text), SEARCH_DELAY_MS);
@@ -133,6 +134,10 @@ export default function Track() {
           keyExtractor={(item) => item.key}
           getItemType={(item) => item.type}
           stickyHeaderIndices={headers}
+          // Scrolled down, a sync must not move the user. At the top, new rows
+          // must appear: holding position there hid a whole new month above.
+          maintainVisibleContentPosition={{ disabled: atTop }}
+          onScroll={(event) => setAtTop(event.nativeEvent.contentOffset.y < 8)}
           keyboardShouldPersistTaps="handled"
           keyboardDismissMode="on-drag"
           contentContainerStyle={{ paddingBottom: insets.bottom }}
