@@ -29,7 +29,9 @@
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
     "check:totals": "node scripts/check-totals.ts",
-    "profile": "node scripts/profile.mjs"
+    "profile": "node scripts/profile.mjs",
+    "up": "scripts/up.sh",
+    "apk": "scripts/build-apk.sh"
   },
   "private": true,
   "overrides": {
